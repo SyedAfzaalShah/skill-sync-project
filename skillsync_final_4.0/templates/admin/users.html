@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block page_title %}Manage Users{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card ss-card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <input type="text" name="q" class="form-control" placeholder="Search by name or email..." value="{{ search }}">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="all" {% if active_status == 'all' %}selected{% endif %}>All Users</option>
+                    <option value="active" {% if active_status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="banned" {% if active_status == 'banned' %}selected{% endif %}>Banned</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Filter</button>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary w-100">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card ss-card">
+    <div class="card-header"><h6 class="mb-0">Users ({{ pagination.total }})</h6></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>User</th><th>Email</th><th>Rating</th>
+                        <th>Skills</th><th>Sessions</th><th>Status</th><th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users_list %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if u.profile_picture %}
+                                    <img src="{{ url_for('static', filename=u.profile_picture) }}" class="rounded-circle" width="32" height="32" style="object-fit:cover">
+                                {% else %}
+                                    <div class="ss-avatar-placeholder" style="width:32px;height:32px;font-size:.8rem">{{ u.full_name[0].upper() }}</div>
+                                {% endif %}
+                                <a href="{{ url_for('users.profile', target_uid=u.user_id) }}" class="text-decoration-none fw-semibold">
+                                    {{ u.full_name }}
+                                </a>
+                            </div>
+                        </td>
+                        <td class="small text-muted">{{ u.email }}</td>
+                        <td class="text-warning small">{{ u.avg_rating | stars }}</td>
+                        <td>{{ u.skill_count }}</td>
+                        <td>{{ u.session_count }}</td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Banned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.toggle_user', target_uid=u.user_id) }}"
+                                  onsubmit="return confirm('Are you sure?')">
+                                <button class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                    {% if u.is_active %}
+                                        <i class="bi bi-slash-circle me-1"></i>Ban
+                                    {% else %}
+                                        <i class="bi bi-check-circle me-1"></i>Activate
+                                    {% endif %}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No users found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if pagination.pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="?page={{ pagination.prev_num }}&q={{ search }}&status={{ active_status }}">Previous</a>
+        </li>
+        {% for p in pagination.iter_pages() %}
+            {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="?page={{ p }}&q={{ search }}&status={{ active_status }}">{{ p }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="?page={{ pagination.next_num }}&q={{ search }}&status={{ active_status }}">Next</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

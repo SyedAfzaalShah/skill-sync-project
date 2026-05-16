@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}My Sessions{% endblock %}
+{% block page_title %}<i class="bi bi-arrows-angle-contract me-2 text-primary"></i>My Sessions{% endblock %}
+
+{% block content %}
+
+<!-- Status Tabs -->
+<div class="d-flex gap-2 mb-4 flex-wrap">
+    {% for tab_status, label, count_key in [
+        ('all', 'All', 'total_cnt'),
+        ('pending', 'Pending', 'pending_cnt'),
+        ('active', 'Active', 'active_cnt'),
+        ('completed', 'Completed', 'completed_cnt'),
+        ('cancelled', 'Cancelled', 'cancelled_cnt')
+    ] %}
+    <a href="{{ url_for('sessions.list_sessions', status=tab_status) }}"
+       class="btn btn-sm {{ 'btn-primary' if active_status == tab_status else 'btn-outline-secondary' }}">
+        {{ label }}
+        {% if counts %}
+        <span class="ms-1 badge {{ 'bg-white text-primary' if active_status == tab_status else 'bg-secondary' }}">
+            {{ counts[count_key] or 0 }}
+        </span>
+        {% endif %}
+    </a>
+    {% endfor %}
+</div>
+
+{% if sessions_list %}
+<div class="ss-card">
+    <div class="ss-card-body p-0">
+        {% for s in sessions_list %}
+        <a href="{{ url_for('sessions.detail', session_id=s.session_id) }}" class="text-decoration-none">
+        <div class="d-flex align-items-center px-4 py-3 border-bottom" style="transition:background .15s;" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background=''">
+            {% if s.partner_pic %}
+                <img src="{{ url_for('static', filename=s.partner_pic) }}" class="rounded-circle me-3 flex-shrink-0" style="width:46px;height:46px;object-fit:cover;">
+            {% else %}
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3 fw-bold flex-shrink-0" style="width:46px;height:46px;font-size:1.1rem;">
+                    {{ (s.partner_name or '?')[0].upper() }}
+                </div>
+            {% endif %}
+
+            <div class="flex-grow-1">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-semibold text-dark">{{ s.partner_name }}</span>
+                    <span class="ss-badge-{{ s.status }}">{{ s.status|capitalize }}</span>
+                </div>
+                <div class="text-muted small mt-1">
+                    <i class="bi bi-hash me-1"></i>Session #{{ s.session_id }}
+                    &nbsp;·&nbsp;
+                    <i class="bi bi-calendar2 me-1"></i>{{ s.created_at|format_dt }}
+                    {% if s.req_count is not none %}
+                    &nbsp;·&nbsp;
+                    <i class="bi bi-send me-1"></i>{{ s.req_count }} request(s)
+                    {% endif %}
+                </div>
+                {% if s.session_notes %}
+                <div class="text-muted small mt-1" style="font-style:italic;">
+                    <i class="bi bi-sticky me-1"></i>{{ s.session_notes[:80] }}{% if s.session_notes|length > 80 %}…{% endif %}
+                </div>
+                {% endif %}
+            </div>
+            <i class="bi bi-chevron-right text-muted ms-3"></i>
+        </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+{% else %}
+<div class="ss-card">
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox" style="font-size:3rem;opacity:.3;"></i>
+        <h5 class="mt-3">No {{ active_status if active_status != 'all' else '' }} sessions</h5>
+        <p>
+            {% if active_status == 'all' %}
+            Browse skills and send an exchange request to start your first session.
+            {% else %}
+            No sessions with status "{{ active_status }}" found.
+            {% endif %}
+        </p>
+        <a href="{{ url_for('skills.browse') }}" class="btn btn-primary">
+            <i class="bi bi-search me-2"></i>Browse Skills
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

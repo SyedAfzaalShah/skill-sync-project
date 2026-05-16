@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile{% endblock %}
+{% block page_title %}<i class="bi bi-person-circle me-2 text-primary"></i>Edit Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+<div class="col-lg-7">
+
+<div class="ss-card mb-4">
+    <div class="ss-card-header"><i class="bi bi-pencil"></i>Update Your Profile</div>
+    <div class="ss-card-body">
+        <form method="POST" action="{{ url_for('users.edit_profile') }}" enctype="multipart/form-data">
+            <div class="text-center mb-4">
+                {% if profile.profile_picture %}
+                    <img id="pic_preview" src="{{ url_for('static', filename=profile.profile_picture) }}"
+                         class="rounded-circle mb-2" style="width:90px;height:90px;object-fit:cover;border:3px solid #4F46E5;">
+                {% else %}
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-2 fw-bold" style="width:90px;height:90px;font-size:2.2rem;" id="pic_preview" hidden></div>
+                    <img id="pic_preview" style="display:none;width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #4F46E5;" src="" alt="">
+                {% endif %}
+                <div>
+                    <label class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-camera me-1"></i>Change Photo
+                        <input type="file" name="profile_picture" id="profile_picture" accept="image/*" style="display:none;">
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                <input type="text" name="full_name" class="form-control" value="{{ profile.full_name }}" required maxlength="150">
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Education</label>
+                <input type="text" name="education" class="form-control" value="{{ profile.education or '' }}" placeholder="BSc Computer Science, FAST" maxlength="300">
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Bio</label>
+                <textarea name="bio" class="form-control" rows="4" maxlength="1000" placeholder="Tell others about yourself...">{{ profile.bio or '' }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-2"></i>Save Changes</button>
+            <a href="{{ url_for('users.profile', target_uid=session.user_id) }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+        </form>
+    </div>
+</div>
+
+<div class="ss-card">
+    <div class="ss-card-header"><i class="bi bi-shield-lock"></i>Change Password</div>
+    <div class="ss-card-body">
+        <form method="POST" action="{{ url_for('users.change_password') }}">
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Current Password</label>
+                <input type="password" name="old_password" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">New Password</label>
+                <input type="password" name="new_password" class="form-control" required minlength="6">
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Confirm New Password</label>
+                <input type="password" name="confirm_password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-warning"><i class="bi bi-shield-check me-2"></i>Update Password</button>
+        </form>
+    </div>
+</div>
+
+</div>
+</div>
+{% endblock %}

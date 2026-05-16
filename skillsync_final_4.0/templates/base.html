@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SkillSync{% endblock %} — SkillSync</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if session.get('user_id') %}
+<!-- ── Sidebar Layout ── -->
+<div class="ss-wrapper">
+
+    <!-- Sidebar -->
+    <nav class="ss-sidebar" id="sidebar">
+        <div class="ss-brand">
+            <div class="ss-logo">
+                <i class="bi bi-arrow-left-right"></i>
+            </div>
+            <span class="ss-brand-name">SkillSync</span>
+        </div>
+
+        <div class="ss-user-info">
+            {% if session.get('profile_picture') %}
+                <img src="{{ url_for('static', filename=session.profile_picture) }}" class="ss-avatar" alt="Avatar">
+            {% else %}
+                <div class="ss-avatar-placeholder">
+                    {{ (session.get('full_name') or session.get('email') or 'U')[0].upper() }}
+                </div>
+            {% endif %}
+            <div class="ss-user-name">{{ session.get('full_name') or session.get('email') }}</div>
+            <div class="ss-user-role badge {% if session.get('role')=='admin' %}bg-danger{% else %}bg-primary{% endif %}">
+                {{ session.get('role', 'user')|capitalize }}
+            </div>
+        </div>
+
+        <ul class="ss-nav">
+            <li class="ss-nav-label">Main</li>
+            <li>
+                <a href="{{ url_for('dashboard.index') }}"
+                   class="ss-nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('skills.browse') }}"
+                   class="ss-nav-link {% if request.endpoint and 'skills.browse' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-search"></i>
+                    <span>Browse Skills</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('users.browse') }}"
+                   class="ss-nav-link {% if request.endpoint == 'users.browse' %}active{% endif %}">
+                    <i class="bi bi-people"></i>
+                    <span>Browse Users</span>
+                </a>
+            </li>
+
+            {% if session.get('role') != 'admin' %}
+            <li class="ss-nav-label">My Account</li>
+            <li>
+                <a href="{{ url_for('skills.my_skills') }}"
+                   class="ss-nav-link {% if request.endpoint == 'skills.my_skills' %}active{% endif %}">
+                    <i class="bi bi-lightbulb"></i>
+                    <span>My Skills</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('sessions.list_sessions') }}"
+                   class="ss-nav-link {% if request.endpoint and 'sessions' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-arrows-angle-contract"></i>
+                    <span>My Sessions</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('users.edit_profile') }}"
+                   class="ss-nav-link {% if request.endpoint == 'users.edit_profile' %}active{% endif %}">
+                    <i class="bi bi-person-circle"></i>
+                    <span>Edit Profile</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if session.get('role') == 'admin' %}
+            <li class="ss-nav-label">Admin Panel</li>
+            <li>
+                <a href="{{ url_for('admin.dashboard') }}"
+                   class="ss-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                    <i class="bi bi-shield-check"></i>
+                    <span>Admin Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.users') }}"
+                   class="ss-nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}">
+                    <i class="bi bi-person-gear"></i>
+                    <span>Manage Users</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.skills') }}"
+                   class="ss-nav-link {% if request.endpoint == 'admin.skills' %}active{% endif %}">
+                    <i class="bi bi-tools"></i>
+                    <span>Manage Skills</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.categories') }}"
+                   class="ss-nav-link {% if request.endpoint == 'admin.categories' %}active{% endif %}">
+                    <i class="bi bi-tags"></i>
+                    <span>Categories</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.logs') }}"
+                   class="ss-nav-link {% if request.endpoint == 'admin.logs' %}active{% endif %}">
+                    <i class="bi bi-journal-text"></i>
+                    <span>Audit Logs</span>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+
+        <div class="ss-sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="ss-nav-link text-danger">
+                <i class="bi bi-box-arrow-left"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="ss-content">
+        <!-- Top bar -->
+        <div class="ss-topbar">
+            <button class="btn btn-sm ss-toggle-btn" id="sidebarToggle">
+                <i class="bi bi-list"></i>
+            </button>
+            <div class="ss-topbar-title">{% block page_title %}{% endblock %}</div>
+            <div class="ss-topbar-right">
+                <a href="{{ url_for('users.profile', target_uid=session.user_id) }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-person"></i> My Profile
+                </a>
+            </div>
+        </div>
+
+        <!-- Flash messages -->
+        <div class="ss-flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for cat, msg in messages %}
+                <div class="alert alert-{{ cat }} alert-dismissible fade show ss-alert" role="alert">
+                    {{ msg }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+        </div>
+
+        <!-- Page content -->
+        <div class="ss-page-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- ── Public Layout (login/register) ── -->
+<div class="ss-auth-bg">
+    <div class="ss-auth-brand">
+        <i class="bi bi-arrow-left-right"></i> SkillSync
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container" style="max-width:480px;margin:0 auto;">
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show mt-3" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

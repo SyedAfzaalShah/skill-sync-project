@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}<i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── Stat Row ── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="ss-stat" style="border-left-color:#4F46E5;">
+            <div class="ss-stat-icon blue"><i class="bi bi-lightbulb"></i></div>
+            <div>
+                <div class="ss-stat-num">{{ my_skills_count }}</div>
+                <div class="ss-stat-label">My Active Skills</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ss-stat" style="border-left-color:#10B981;">
+            <div class="ss-stat-icon green"><i class="bi bi-arrows-angle-contract"></i></div>
+            <div>
+                <div class="ss-stat-num">{{ my_sessions.total_cnt or 0 }}</div>
+                <div class="ss-stat-label">Total Sessions</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ss-stat" style="border-left-color:#F59E0B;">
+            <div class="ss-stat-icon amber"><i class="bi bi-star-fill"></i></div>
+            <div>
+                <div class="ss-stat-num">{{ '%.1f'|format(my_profile.avg_rating or 0) }}</div>
+                <div class="ss-stat-label">My Avg Rating</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ss-stat" style="border-left-color:#06B6D4;">
+            <div class="ss-stat-icon cyan"><i class="bi bi-chat-heart"></i></div>
+            <div>
+                <div class="ss-stat-num">{{ feedback_received }}</div>
+                <div class="ss-stat-label">Reviews Received</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <!-- ── Left Column ── -->
+    <div class="col-lg-8">
+
+        <!-- Pending requests waiting for me -->
+        {% if pending_requests %}
+        <div class="ss-card mb-4">
+            <div class="ss-card-header">
+                <span><i class="bi bi-bell-fill"></i>Action Required</span>
+                <span class="badge bg-danger">{{ pending_requests|length }}</span>
+            </div>
+            <div class="ss-card-body p-0">
+                {% for r in pending_requests %}
+                <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom">
+                    <div>
+                        <div class="fw-semibold text-dark" style="font-size:.9rem;">{{ r.requester_name }}</div>
+                        <div class="text-muted" style="font-size:.82rem;">Requested your skill: <strong>{{ r.skill_name }}</strong></div>
+                    </div>
+                    <a href="{{ url_for('sessions.detail', session_id=r.session_id) }}" class="btn btn-sm btn-primary">
+                        View <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- My Sessions -->
+        <div class="ss-card mb-4">
+            <div class="ss-card-header">
+                <span><i class="bi bi-clock-history"></i>Recent Sessions</span>
+                <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="ss-card-body p-0">
+                {% if recent_sessions %}
+                {% for s in recent_sessions %}
+                <a href="{{ url_for('sessions.detail', session_id=s.session_id) }}" class="text-decoration-none">
+                    <div class="d-flex align-items-center px-4 py-3 border-bottom" style="transition:background .15s;" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background=''">
+                        {% if s.partner_pic %}
+                            <img src="{{ url_for('static', filename=s.partner_pic) }}" class="rounded-circle me-3" style="width:40px;height:40px;object-fit:cover;">
+                        {% else %}
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3 fw-bold" style="width:40px;height:40px;flex-shrink:0;">
+                                {{ (s.partner_name or '?')[0].upper() }}
+                            </div>
+                        {% endif %}
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold text-dark" style="font-size:.9rem;">{{ s.partner_name }}</div>
+                            <div class="text-muted" style="font-size:.78rem;">{{ s.created_at|format_dt }}</div>
+                        </div>
+                        <span class="ss-badge-{{ s.status }}">{{ s.status|capitalize }}</span>
+                    </div>
+                </a>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox" style="font-size:2rem;"></i>
+                    <p class="mt-2">No sessions yet. <a href="{{ url_for('skills.browse') }}">Browse skills</a> to get started!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Platform Stats -->
+        <div class="ss-card">
+            <div class="ss-card-header"><i class="bi bi-globe"></i>Platform Overview</div>
+            <div class="row g-0">
+                <div class="col-3 text-center p-3 border-end">
+                    <div class="fw-bold text-primary" style="font-size:1.4rem;">{{ platform_stats.total_users }}</div>
+                    <div class="text-muted" style="font-size:.78rem;">Members</div>
+                </div>
+                <div class="col-3 text-center p-3 border-end">
+                    <div class="fw-bold text-success" style="font-size:1.4rem;">{{ platform_stats.total_skills }}</div>
+                    <div class="text-muted" style="font-size:.78rem;">Skills Listed</div>
+                </div>
+                <div class="col-3 text-center p-3 border-end">
+                    <div class="fw-bold text-warning" style="font-size:1.4rem;">{{ platform_stats.completed_sessions }}</div>
+                    <div class="text-muted" style="font-size:.78rem;">Exchanges Done</div>
+                </div>
+                <div class="col-3 text-center p-3">
+                    <div class="fw-bold text-info" style="font-size:1.4rem;">{{ platform_stats.total_categories }}</div>
+                    <div class="text-muted" style="font-size:.78rem;">Categories</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Right Column ── -->
+    <div class="col-lg-4">
+
+        <!-- My session counts -->
+        <div class="ss-card mb-4">
+            <div class="ss-card-header"><i class="bi bi-bar-chart"></i>My Session Stats</div>
+            <div class="ss-card-body">
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span class="text-muted">Pending</span>
+                    <span class="ss-badge-pending">{{ my_sessions.pending_cnt or 0 }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span class="text-muted">Active</span>
+                    <span class="ss-badge-active">{{ my_sessions.active_cnt or 0 }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2">
+                    <span class="text-muted">Completed</span>
+                    <span class="ss-badge-completed">{{ my_sessions.completed_cnt or 0 }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Users -->
+        <div class="ss-card mb-4">
+            <div class="ss-card-header"><i class="bi bi-trophy"></i>Top Rated Members</div>
+            <div class="ss-card-body p-0">
+                {% for u in top_users %}
+                <a href="{{ url_for('users.profile', target_uid=u.user_id) if u.user_id else '#' }}" class="text-decoration-none">
+                    <div class="d-flex align-items-center px-3 py-2 border-bottom" style="transition:background .15s;" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background=''">
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3 fw-bold" style="width:36px;height:36px;flex-shrink:0;font-size:.9rem;">
+                            {{ (u.full_name or '?')[0].upper() }}
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold text-dark" style="font-size:.85rem;">{{ u.full_name }}</div>
+                            <div class="ss-stars" style="font-size:.75rem;">{{ u.avg_rating|stars }} {{ '%.1f'|format(u.avg_rating or 0) }}</div>
+                        </div>
+                        <small class="text-muted">{{ u.skill_count }} skills</small>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Quick links -->
+        <div class="ss-card">
+            <div class="ss-card-header"><i class="bi bi-lightning-fill"></i>Quick Actions</div>
+            <div class="ss-card-body d-grid gap-2">
+                <a href="{{ url_for('skills.add_skill') }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i>Add New Skill
+                </a>
+                <a href="{{ url_for('skills.browse') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-search me-1"></i>Browse Skills
+                </a>
+                <a href="{{ url_for('users.browse') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-people me-1"></i>Find People
+                </a>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

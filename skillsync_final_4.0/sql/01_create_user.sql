@@ -1,0 +1,29 @@
+ALTER SESSION SET CONTAINER = XEPDB1;
+
+CREATE USER skillsync IDENTIFIED BY "SkillSync123"
+    DEFAULT TABLESPACE USERS
+    TEMPORARY TABLESPACE TEMP
+    QUOTA UNLIMITED ON USERS;
+
+-- Grant necessary privileges
+GRANT CONNECT, RESOURCE TO skillsync;
+GRANT CREATE SESSION TO skillsync;
+GRANT CREATE TABLE TO skillsync;
+GRANT CREATE SEQUENCE TO skillsync;
+GRANT CREATE TRIGGER TO skillsync;
+GRANT CREATE VIEW TO skillsync;
+GRANT CREATE PROCEDURE TO skillsync;
+GRANT UNLIMITED TABLESPACE TO skillsync;
+
+
+REVOKE UPDATE, DELETE ON skillsync.admin_logs FROM skillsync;
+
+CREATE OR REPLACE TRIGGER trg_protect_admin_logs
+BEFORE UPDATE OR DELETE ON admin_logs
+BEGIN
+    RAISE_APPLICATION_ERROR(-20001, 'Data in admin_logs is permanent and cannot be modified or deleted.');
+END;
+/
+
+COMMIT;
+

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block page_title %}<i class="bi bi-person me-2 text-primary"></i>User Profile{% endblock %}
+
+{% block content %}
+
+<!-- Profile Header -->
+<div class="ss-profile-header mb-4">
+    {% if user.profile_picture %}
+        <img src="{{ url_for('static', filename=user.profile_picture) }}" class="ss-profile-avatar" alt="{{ user.full_name }}">
+    {% else %}
+        <div class="ss-profile-avatar-ph">{{ (user.full_name or '?')[0].upper() }}</div>
+    {% endif %}
+    <div class="flex-grow-1">
+        <div class="ss-profile-name">{{ user.full_name }}</div>
+        <div class="ss-profile-rating">
+            <span class="ss-stars">{{ user.avg_rating|stars }}</span>
+            {{ '%.1f'|format(user.avg_rating or 0) }} rating
+        </div>
+        {% if user.education %}<div style="font-size:.85rem;opacity:.85;margin-top:4px;"><i class="bi bi-mortarboard me-1"></i>{{ user.education }}</div>{% endif %}
+        <div class="d-flex gap-3 mt-2">
+            <div><strong>{{ session_stats.completed or 0 }}</strong> <small>exchanges</small></div>
+            <div><strong>{{ skills|length }}</strong> <small>skills</small></div>
+            <div>Member since <small>{{ user.created_at|format_dt if user.created_at else '—' }}</small></div>
+        </div>
+    </div>
+    <div>
+        {% if is_own_profile %}
+            <a href="{{ url_for('users.edit_profile') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-pencil me-1"></i>Edit Profile
+            </a>
+        {% elif existing_session %}
+            <a href="{{ url_for('sessions.detail', session_id=existing_session.session_id) }}" class="btn btn-warning btn-sm">
+                <i class="bi bi-arrow-left-right me-1"></i>View Session ({{ existing_session.status }})
+            </a>
+        {% else %}
+            {% if skills %}
+            <a href="{{ url_for('skills.detail', skill_id=skills[0].skill_id) }}" class="btn btn-light btn-sm">
+                <i class="bi bi-send me-1"></i>Request Skill
+            </a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+
+        <!-- Bio -->
+        {% if user.bio %}
+        <div class="ss-card mb-4">
+            <div class="ss-card-header"><i class="bi bi-person-lines-fill"></i>About</div>
+            <div class="ss-card-body text-secondary">{{ user.bio }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Skills -->
+        <div class="ss-card mb-4">
+            <div class="ss-card-header"><i class="bi bi-lightbulb"></i>Skills Offered</div>
+            <div class="ss-card-body p-0">
+                {% if skills %}
+                {% for s in skills %}
+                <div class="d-flex align-items-start justify-content-between px-4 py-3 border-bottom">
+                    <div>
+                        <span class="badge bg-primary bg-opacity-10 text-primary mb-1" style="font-size:.72rem;">{{ s.category_name }}</span>
+                        <div class="fw-semibold">{{ s.skill_name }}</div>
+                        {% if s.description %}<div class="text-muted small">{{ s.description[:100] }}{% if s.description|length > 100 %}…{% endif %}</div>{% endif %}
+                    </div>
+                    {% if not is_own_profile %}
+                    <a href="{{ url_for('skills.detail', skill_id=s.skill_id) }}" class="btn btn-sm btn-outline-primary ms-3 flex-shrink-0">
+                        Request
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p class="mb-0">No active skills listed yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Reviews -->
+        <div class="ss-card">
+            <div class="ss-card-header"><i class="bi bi-chat-square-quote"></i>Reviews Received</div>
+            <div class="ss-card-body p-0">
+                {% if reviews %}
+                {% for r in reviews %}
+                <div class="px-4 py-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        {% if r.reviewer_pic %}<img src="{{ url_for('static', filename=r.reviewer_pic) }}" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">{% endif %}
+                        <strong class="small">{{ r.reviewer }}</strong>
+                        <span class="ss-stars">{{ r.rating|stars }}</span>
+                        <span class="text-muted small ms-auto">{{ r.created_at|format_dt }}</span>
+                    </div>
+                    {% if r.feedback_msg %}<p class="text-muted small mb-0">{{ r.feedback_msg }}</p>{% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted"><p class="mb-0">No reviews yet.</p></div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Stats -->
+        <div class="ss-card">
+            <div class="ss-card-header"><i class="bi bi-bar-chart"></i>Stats</div>
+            <div class="ss-card-body">
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Completed exchanges</span>
+                    <strong>{{ session_stats.completed or 0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Active sessions</span>
+                    <strong>{{ session_stats.active or 0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Total sessions</span>
+                    <strong>{{ session_stats.total or 0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">Average rating</span>
+                    <strong class="text-warning">{{ '%.2f'|format(user.avg_rating or 0) }} / 5.00</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Session #{{ sess.session_id }}{% endblock %}
+{% block page_title %}Session Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="mb-1">
+            <i class="bi bi-arrows-angle-contract me-2"></i>
+            Session with
+            {% if sess.user_a_id == uid %}{{ sess.user_b_name }}{% else %}{{ sess.user_a_name }}{% endif %}
+        </h3>
+        <small class="text-muted">Session #{{ sess.session_id }} &bull; Created {{ sess.created_at | format_dt }}</small>
+    </div>
+    <div>
+        {% if sess.status == 'pending' %}
+            <span class="badge bg-warning text-dark fs-6"><i class="bi bi-hourglass-split me-1"></i>Pending</span>
+        {% elif sess.status == 'active' %}
+            <span class="badge bg-success fs-6"><i class="bi bi-lightning-fill me-1"></i>Active</span>
+        {% elif sess.status == 'completed' %}
+            <span class="badge bg-primary fs-6"><i class="bi bi-check-circle-fill me-1"></i>Completed</span>
+        {% else %}
+            <span class="badge bg-secondary fs-6"><i class="bi bi-x-circle me-1"></i>Cancelled</span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Participants -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card ss-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                {% if sess.user_a_pic %}
+                    <img src="{{ url_for('static', filename=sess.user_a_pic) }}" class="ss-avatar" alt="">
+                {% else %}
+                    <div class="ss-avatar-placeholder">{{ sess.user_a_name[0].upper() }}</div>
+                {% endif %}
+                <div>
+                    <div class="fw-bold">{{ sess.user_a_name }}</div>
+                    <div class="text-muted small">Participant A</div>
+                    <div class="text-warning small">{{ sess.user_a_rating | stars }} ({{ sess.user_a_rating }})</div>
+                </div>
+                {% if sess.user_a_id == uid %}
+                    <span class="badge bg-primary ms-auto">You</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card ss-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                {% if sess.user_b_pic %}
+                    <img src="{{ url_for('static', filename=sess.user_b_pic) }}" class="ss-avatar" alt="">
+                {% else %}
+                    <div class="ss-avatar-placeholder">{{ sess.user_b_name[0].upper() }}</div>
+                {% endif %}
+                <div>
+                    <div class="fw-bold">{{ sess.user_b_name }}</div>
+                    <div class="text-muted small">Participant B</div>
+                    <div class="text-warning small">{{ sess.user_b_rating | stars }} ({{ sess.user_b_rating }})</div>
+                </div>
+                {% if sess.user_b_id == uid %}
+                    <span class="badge bg-primary ms-auto">You</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Skill Requests -->
+<div class="card ss-card mb-4">
+    <div class="card-header"><h5 class="mb-0"><i class="bi bi-lightbulb me-2"></i>Skill Requests</h5></div>
+    <div class="card-body">
+        {% if requests_list %}
+            {% for req in requests_list %}
+            <div class="d-flex align-items-center justify-content-between p-3 mb-2 border rounded">
+                <div>
+                    <span class="fw-semibold">{{ req.requester_name }}</span>
+                    <i class="bi bi-arrow-right mx-2 text-muted"></i>
+                    <span class="text-primary">{{ req.skill_name }}</span>
+                    <small class="text-muted ms-2">({{ req.category_name }})</small>
+                    <br>
+                    <small class="text-muted">Taught by <strong>{{ req.provider_name }}</strong></small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    {% if req.req_status == 'accepted' %}
+                        <span class="badge bg-success"><i class="bi bi-check-lg me-1"></i>Accepted</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Pending</span>
+                        {% if req.provider_id == uid and sess.status == 'pending' %}
+                        <form method="POST" action="{{ url_for('sessions.accept_request', request_id=req.request_id) }}" class="d-inline">
+                            <button class="btn btn-sm btn-success">
+                                <i class="bi bi-check-lg me-1"></i>Accept
+                            </button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-muted mb-0">No skill requests yet.</p>
+        {% endif %}
+
+        <!-- Counter-request form (partner adds their request) -->
+        {% if partner_skills and sess.status == 'pending' and not my_request %}
+        <div class="mt-3 p-3 bg-light rounded border">
+            <h6 class="mb-3"><i class="bi bi-plus-circle me-2"></i>Make Your Counter-Request</h6>
+            <p class="text-muted small">Choose one of the other person's skills that you want to learn:</p>
+            <form method="POST" action="{{ url_for('sessions.counter_request', session_id=sess.session_id) }}">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-8">
+                        <select name="skill_id" class="form-select" required>
+                            <option value="">-- Select a skill --</option>
+                            {% for sk in partner_skills %}
+                            <option value="{{ sk.skill_id }}">{{ sk.skill_name }} ({{ sk.category_name }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-send me-1"></i>Send Request
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Session Notes (Shared Notepad) -->
+{% if sess.status in ['pending', 'active'] %}
+<div class="card ss-card mb-4">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <h5 class="mb-0"><i class="bi bi-journal-text me-2"></i>Shared Session Notes</h5>
+        <small class="text-muted">Both participants can read and write</small>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('sessions.update_notes', session_id=sess.session_id) }}">
+            <textarea name="session_notes" class="form-control mb-2" rows="4"
+                placeholder="Write a shared note for this session (optional)...">{{ sess.session_notes or '' }}</textarea>
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-save me-1"></i>Save Notes
+            </button>
+        </form>
+    </div>
+</div>
+{% elif sess.session_notes %}
+<div class="card ss-card mb-4">
+    <div class="card-header"><h5 class="mb-0"><i class="bi bi-journal-text me-2"></i>Session Notes</h5></div>
+    <div class="card-body"><p class="mb-0">{{ sess.session_notes }}</p></div>
+</div>
+{% endif %}
+
+<!-- Feedback Section -->
+{% if sess.status in ['active', 'completed'] %}
+<div class="card ss-card mb-4">
+    <div class="card-header"><h5 class="mb-0"><i class="bi bi-star me-2"></i>Feedback</h5></div>
+    <div class="card-body">
+        {% if feedbacks %}
+            {% for fb in feedbacks %}
+            <div class="d-flex gap-3 mb-3 p-3 border rounded">
+                <div>
+                    <strong>{{ fb.sender_name }}</strong>
+                    <span class="text-warning ms-2">{{ fb.rating | stars }}</span>
+                    <span class="badge bg-light text-dark ms-1">{{ fb.rating }}/5</span>
+                    {% if fb.sender_id == uid %}
+                        <span class="badge bg-primary ms-1">Your feedback</span>
+                    {% endif %}
+                    <p class="mb-0 text-muted small mt-1">{{ fb.feedback_msg or 'No comment.' }}</p>
+                    <small class="text-muted">{{ fb.created_at | format_dt }}</small>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if sess.status == 'active' and not my_feedback %}
+        <div class="mt-3 p-3 bg-light rounded border">
+            <h6 class="mb-3"><i class="bi bi-star-fill me-2 text-warning"></i>Submit Your Feedback</h6>
+            <form method="POST" action="{{ url_for('sessions.submit_feedback', session_id=sess.session_id) }}">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Rating (1-5)</label>
+                    <div class="d-flex gap-2">
+                        {% for i in range(1, 6) %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rating" value="{{ i }}" id="r{{ i }}" required>
+                            <label class="form-check-label" for="r{{ i }}">{{ i }}★</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Comment (optional)</label>
+                    <textarea name="feedback_msg" class="form-control" rows="3" placeholder="Share your experience..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-warning">
+                    <i class="bi bi-send me-1"></i>Submit Feedback
+                </button>
+            </form>
+        </div>
+        {% elif sess.status == 'active' and my_feedback %}
+            <div class="alert alert-success mt-2 mb-0">
+                <i class="bi bi-check-circle me-2"></i>You have submitted your feedback. Waiting for the other participant.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Cancel Session -->
+{% if sess.status == 'pending' %}
+<div class="text-end">
+    <form method="POST" action="{{ url_for('sessions.cancel_session', session_id=sess.session_id) }}"
+          onsubmit="return confirm('Cancel this session?')">
+        <button class="btn btn-outline-danger">
+            <i class="bi bi-x-circle me-1"></i>Cancel Session
+        </button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

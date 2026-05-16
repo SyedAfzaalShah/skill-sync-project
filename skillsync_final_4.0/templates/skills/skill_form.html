@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Add' }} Skill{% endblock %}
+{% block page_title %}<i class="bi bi-lightbulb me-2 text-primary"></i>{{ 'Edit' if mode == 'edit' else 'Add New' }} Skill{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+<div class="ss-card">
+    <div class="ss-card-header">
+        <span><i class="bi bi-{{ 'pencil' if mode == 'edit' else 'plus-circle' }}"></i>{{ 'Edit Skill' if mode == 'edit' else 'Add a New Skill' }}</span>
+    </div>
+    <div class="ss-card-body">
+        <form method="POST" action="{{ url_for('skills.edit_skill', skill_id=skill.skill_id) if mode == 'edit' else url_for('skills.add_skill') }}">
+            
+            <!-- Skill Name Field -->
+            {% if locked %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Skill Name</label>
+                <input type="text" class="form-control bg-light" value="{{ skill.skill_name }}" disabled>
+                <div class="form-text text-warning">
+                    <i class="bi bi-lock-fill"></i> Locked — this skill is part of an active or completed session.[cite: 1]
+                </div>
+            </div>
+            {% else %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Skill Name <span class="text-danger">*</span></label>
+                <input type="text" name="skill_name" class="form-control"
+                       value="{{ skill.skill_name if skill else '' }}"
+                       placeholder="e.g. Python Programming, Guitar, Photography..."
+                       required maxlength="150">
+            </div>
+            {% endif %}
+
+            <!-- Category Field -->
+            {% if locked %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Category</label>
+                <input type="text" class="form-control bg-light" value="{{ skill.category_name }}" disabled>
+                <div class="form-text text-warning">
+                    <i class="bi bi-lock-fill"></i> Locked — category cannot be changed for used skills.[cite: 1]
+                </div>
+            </div>
+            {% else %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                <select name="category_id" class="form-select" required>
+                    <option value="">— Select a category —</option>
+                    {% for c in categories %}
+                    <option value="{{ c.category_id }}"
+                            {% if skill and skill.category_id == c.category_id %}selected{% endif %}>
+                        {{ c.category_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Description</label>
+                <textarea name="description" class="form-control" rows="5"
+                          placeholder="Describe what you can teach, your experience level, and what a learner can expect from you..."
+                          maxlength="2000">{{ skill.description if skill else '' }}</textarea>
+                <div class="form-text">A detailed description helps others understand your skill and builds trust.</div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-2"></i>{{ 'Save Changes' if mode == 'edit' else 'Add Skill' }}
+                </button>
+                <a href="{{ url_for('skills.my_skills') }}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}

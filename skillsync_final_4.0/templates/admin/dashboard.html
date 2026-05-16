@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-primary">{{ stats.total_users }}</div>
+            <div class="text-muted small">Total Users</div>
+            <div class="text-success small">{{ stats.active_users }} active</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-success">{{ stats.total_skills }}</div>
+            <div class="text-muted small">Total Skills</div>
+            <div class="text-success small">{{ stats.active_skills }} active</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-info">{{ stats.total_sessions }}</div>
+            <div class="text-muted small">Total Sessions</div>
+            <div class="text-success small">{{ stats.completed_sessions }} completed</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-warning">{{ stats.avg_platform_rating or 0 }}</div>
+            <div class="text-muted small">Avg Rating</div>
+            <div class="text-muted small">{{ stats.total_feedbacks }} feedbacks</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-danger">{{ stats.banned_users }}</div>
+            <div class="text-muted small">Banned Users</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-secondary">{{ stats.pending_sessions }}</div>
+            <div class="text-muted small">Pending Sessions</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-primary">{{ stats.total_categories }}</div>
+            <div class="text-muted small">Categories</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card ss-card text-center py-3">
+            <div class="fs-2 fw-bold text-info">{{ new_users_month }}</div>
+            <div class="text-muted small">New Users (Month)</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Skills by Category -->
+    <div class="col-md-6">
+        <div class="card ss-card h-100">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Skills by Category</h6></div>
+            <div class="card-body">
+                {% for cat in skills_by_category %}
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>{{ cat.category_name }}</span>
+                        <span class="fw-bold">{{ cat.total_skills }}</span>
+                    </div>
+                    <div class="progress" style="height:8px">
+                        {% set max_skills = skills_by_category[0].total_skills if skills_by_category else 1 %}
+                        <div class="progress-bar bg-primary" style="width:{{ [(cat.total_skills / max_skills * 100)|int, 100]|min }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sessions by Status -->
+    <div class="col-md-6">
+        <div class="card ss-card h-100">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Sessions by Status</h6></div>
+            <div class="card-body">
+                {% set status_colors = {'pending': 'warning', 'active': 'success', 'completed': 'primary', 'cancelled': 'secondary'} %}
+                {% for row in sessions_by_status %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-{{ status_colors.get(row.status, 'secondary') }}">{{ row.status|capitalize }}</span>
+                    <span class="fw-bold">{{ row.cnt }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Top Users -->
+    <div class="col-md-6">
+        <div class="card ss-card">
+            <div class="card-header d-flex justify-content-between">
+                <h6 class="mb-0"><i class="bi bi-trophy me-2"></i>Top Active Users</h6>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light"><tr>
+                            <th>User</th><th>Rating</th><th>Sessions</th><th>Skills</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for u in top_users %}
+                            <tr>
+                                <td>{{ u.full_name }}</td>
+                                <td class="text-warning">{{ u.avg_rating | stars }}</td>
+                                <td>{{ u.completed_sessions }}</td>
+                                <td>{{ u.skill_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Logs -->
+    <div class="col-md-6">
+        <div class="card ss-card">
+            <div class="card-header d-flex justify-content-between">
+                <h6 class="mb-0"><i class="bi bi-journal-text me-2"></i>Recent Admin Actions</h6>
+                <a href="{{ url_for('admin.logs') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light"><tr><th>Admin</th><th>Action</th><th>Time</th></tr></thead>
+                        <tbody>
+                            {% for log in recent_logs %}
+                            <tr>
+                                <td class="small">{{ log.admin_name }}</td>
+                                <td><span class="badge bg-light text-dark small">{{ log.action_type }}</span></td>
+                                <td class="small text-muted">{{ log.created_at | format_dt }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

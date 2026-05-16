@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}My Skills{% endblock %}
+{% block page_title %}<i class="bi bi-lightbulb me-2 text-primary"></i>My Skills{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h5 class="mb-1 fw-bold">Manage Your Skills</h5>
+        <p class="text-muted small mb-0">Add skills you want to teach and exchange with others.</p>
+    </div>
+
+    {# ── If no profile: button triggers modal instead of navigating ── #}
+    {% if not session.get('has_profile') %}
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#noProfileModal">
+        <i class="bi bi-plus-circle me-2"></i>Add New Skill
+    </button>
+    {% else %}
+    <a href="{{ url_for('skills.add_skill') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-2"></i>Add New Skill
+    </a>
+    {% endif %}
+</div>
+
+{% if skills %}
+<div class="ss-card">
+    <div class="ss-card-body p-0">
+        <table class="ss-table">
+            <thead>
+                <tr>
+                    <th>Skill Name</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Requests</th>
+                    <th>Added</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in skills %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ s.skill_name }}</div>
+                        {% if s.description %}
+                        <div class="text-muted" style="font-size:.78rem;">{{ s.description[:60] }}{% if s.description|length > 60 %}…{% endif %}</div>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ s.category_name }}</span></td>
+                    <td>
+                        {% if s.status == 'active' %}
+                            <span class="ss-badge-active">Active</span>
+                        {% else %}
+                            <span class="ss-badge-cancelled">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-secondary">{{ s.request_count }}</span></td>
+                    <td class="text-muted">{{ s.created_at|format_dt }}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ url_for('skills.edit_skill', skill_id=s.skill_id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('skills.toggle_skill', skill_id=s.skill_id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-warning" title="{{ 'Deactivate' if s.status == 'active' else 'Activate' }}">
+                                    <i class="bi bi-{{ 'eye-slash' if s.status == 'active' else 'eye' }}"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('skills.delete_skill', skill_id=s.skill_id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"
+                                        data-confirm="Delete '{{ s.skill_name }}'? This cannot be undone.">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="ss-card">
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-lightbulb" style="font-size:3rem;opacity:.3;"></i>
+        <h5 class="mt-3">No skills yet</h5>
+        <p>Start by adding a skill you can teach others.</p>
+
+        {# ── Same popup guard for the "Add Your First Skill" button ── #}
+        {% if not session.get('has_profile') %}
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#noProfileModal">
+            <i class="bi bi-plus-circle me-2"></i>Add Your First Skill
+        </button>
+        {% else %}
+        <a href="{{ url_for('skills.add_skill') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-2"></i>Add Your First Skill
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{# ── No-Profile Modal ── #}
+{% if not session.get('has_profile') %}
+<div class="modal fade" id="noProfileModal" tabindex="-1" aria-labelledby="noProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="noProfileModalLabel">
+                    <i class="bi bi-person-fill-exclamation text-warning me-2"></i>Profile Required
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-shield-exclamation text-warning" style="font-size:3.5rem;"></i>
+                </div>
+                <h6 class="fw-bold mb-2">Complete your profile first!</h6>
+                <p class="text-muted mb-0">
+                    You need to set up your profile before you can add skills to the platform.
+                    It only takes a minute — add your name, bio, and a profile picture.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0 justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x me-1"></i>Maybe Later
+                </button>
+                <a href="{{ url_for('auth.setup_profile') }}" class="btn btn-primary">
+                    <i class="bi bi-person-fill-add me-2"></i>Set Up Profile Now
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

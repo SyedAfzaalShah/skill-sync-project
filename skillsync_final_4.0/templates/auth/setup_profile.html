@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Setup Profile{% endblock %}
+
+{% block content %}
+<div class="ss-auth-card" style="max-width:520px;">
+    <h2>Complete Your Profile</h2>
+    <p class="subtitle">Tell the community about yourself so others can find you</p>
+
+    <form method="POST" enctype="multipart/form-data">
+        <div class="text-center mb-4">
+            <img id="pic_preview" src="" alt="Preview" style="display:none;width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #4F46E5;margin-bottom:10px;">
+            <div>
+                <label class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-camera me-1"></i>Upload Photo (optional)
+                    <input type="file" name="profile_picture" id="profile_picture" accept="image/*" style="display:none;">
+                </label>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="full_name" class="form-control" placeholder="Ahmed Raza" required maxlength="150">
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Education</label>
+            <input type="text" name="education" class="form-control" placeholder="BSc Computer Science, FAST" maxlength="300">
+        </div>
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Bio</label>
+            <textarea name="bio" class="form-control" rows="3" placeholder="Tell others what you're passionate about and what skills you want to exchange..." maxlength="1000"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+            <i class="bi bi-check-circle me-2"></i>Save Profile &amp; Continue
+        </button>
+    </form>
+</div>
+{% endblock %}

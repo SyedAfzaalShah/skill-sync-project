@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}{{ skill.skill_name }}{% endblock %}
+{% block page_title %}<i class="bi bi-lightbulb me-2 text-primary"></i>Skill Detail{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+
+        <!-- Skill Info Card -->
+        <div class="ss-card mb-4">
+            <div class="ss-card-body">
+                <div class="d-flex align-items-start justify-content-between mb-3">
+                    <div>
+                        <span class="badge bg-primary mb-2">{{ skill.category_name }}</span>
+                        <h3 class="fw-bold mb-1">{{ skill.skill_name }}</h3>
+                        <div class="text-muted small">Listed {{ skill.created_at|format_dt }}</div>
+                    </div>
+                    <span class="badge {{ 'bg-success' if skill.status == 'active' else 'bg-secondary' }}">{{ skill.status|capitalize }}</span>
+                </div>
+                <p class="text-secondary">{{ skill.description or 'No description provided.' }}</p>
+            </div>
+        </div>
+
+        <!-- Reviews -->
+        <div class="ss-card">
+            <div class="ss-card-header"><i class="bi bi-chat-square-quote"></i>Reviews for {{ skill.owner_name }}</div>
+            <div class="ss-card-body p-0">
+                {% if reviews %}
+                {% for r in reviews %}
+                <div class="px-4 py-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ss-stars">{{ r.rating|stars }}</span>
+                        <strong class="small">{{ r.reviewer_name }}</strong>
+                        <span class="text-muted small ms-auto">{{ r.created_at|format_dt }}</span>
+                    </div>
+                    {% if r.feedback_msg %}
+                    <p class="text-muted mb-0 small">{{ r.feedback_msg }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-chat-dots" style="font-size:2rem;opacity:.3;"></i>
+                    <p class="mt-2 mb-0">No reviews yet for this user.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Owner Profile -->
+        <div class="ss-card mb-4">
+            <div class="ss-card-body text-center">
+                {% if skill.profile_picture %}
+                    <img src="{{ url_for('static', filename=skill.profile_picture) }}" class="rounded-circle mb-3" style="width:80px;height:80px;object-fit:cover;border:3px solid #4F46E5;">
+                {% else %}
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold" style="width:80px;height:80px;font-size:2rem;">
+                        {{ (skill.owner_name or '?')[0].upper() }}
+                    </div>
+                {% endif %}
+                <h5 class="fw-bold mb-1">{{ skill.owner_name }}</h5>
+                <div class="ss-stars mb-2">{{ skill.avg_rating|stars }} <span class="text-muted" style="font-size:.85rem;">{{ '%.1f'|format(skill.avg_rating or 0) }}</span></div>
+                {% if skill.bio %}
+                <p class="text-muted small">{{ skill.bio[:100] }}{% if skill.bio|length > 100 %}…{% endif %}</p>
+                {% endif %}
+                <a href="{{ url_for('users.profile', target_uid=skill.owner_id) }}" class="btn btn-outline-primary btn-sm w-100">
+                    <i class="bi bi-person me-1"></i>View Full Profile
+                </a>
+            </div>
+        </div>
+
+        <!-- Other skills by owner -->
+        {% if owner_skills %}
+        <div class="ss-card mb-4">
+            <div class="ss-card-header" style="font-size:.85rem;"><i class="bi bi-grid"></i>Other Skills by {{ skill.owner_name }}</div>
+            <div class="ss-card-body p-0">
+                {% for sk in owner_skills %}
+                <div class="px-3 py-2 border-bottom d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-semibold" style="font-size:.85rem;">{{ sk.skill_name }}</div>
+                        <div class="text-muted" style="font-size:.75rem;">{{ sk.category_name }}</div>
+                    </div>
+                    <a href="{{ url_for('skills.detail', skill_id=sk.skill_id) }}" class="btn btn-xs btn-outline-secondary btn-sm" style="font-size:.75rem;padding:2px 8px;">View</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ── Request / Session Action ─────────────────────────────── -->
+
+        {% if not session.get('has_profile') %}
+        {# ── NO PROFILE: show a locked card with popup trigger ── #}
+        <div class="ss-card">
+            <div class="ss-card-header"><i class="bi bi-send"></i>Request Skill Exchange</div>
+            <div class="ss-card-body text-center">
+                <i class="bi bi-person-fill-exclamation text-warning" style="font-size:2.5rem;"></i>
+                <p class="text-muted small mt-2 mb-3">
+                    You need a complete profile to send skill exchange requests.
+                </p>
+                <button type="button" class="btn btn-warning w-100" data-bs-toggle="modal" data-bs-target="#noProfileModal">
+                    <i class="bi bi-arrow-left-right me-2"></i>Send Exchange Request
+                </button>
+            </div>
+        </div>
+
+        {% elif existing_session %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                You already have a <strong>{{ existing_session.status }}</strong> session with this user.
+                <a href="{{ url_for('sessions.detail', session_id=existing_session.session_id) }}" class="btn btn-info btn-sm d-block mt-2">
+                    <i class="bi bi-arrow-right me-1"></i>Go to Session
+                </a>
+            </div>
+        {% elif my_skills %}
+            <div class="ss-card">
+                <div class="ss-card-header"><i class="bi bi-send"></i>Request Skill Exchange</div>
+                <div class="ss-card-body">
+                    <p class="text-muted small mb-3">
+                        Requesting <strong>{{ skill.skill_name }}</strong> will create a new exchange session with <strong>{{ skill.owner_name }}</strong>.
+                        They must also request one of your skills for the session to go active.
+                    </p>
+                    <form method="POST" action="{{ url_for('skills.request_skill', skill_id=skill.skill_id) }}">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Session Note (optional)</label>
+                            <textarea name="session_notes" class="form-control form-control-sm" rows="3" maxlength="2000"
+                                      placeholder="Introduce yourself and explain what you'd like to learn..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-arrow-left-right me-2"></i>Send Exchange Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                You need to <a href="{{ url_for('skills.add_skill') }}">add at least one skill</a> before you can request an exchange.
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+
+{# ── No-Profile Modal (shown when user has no profile and clicks request) ── #}
+{% if not session.get('has_profile') %}
+<div class="modal fade" id="noProfileModal" tabindex="-1" aria-labelledby="noProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="noProfileModalLabel">
+                    <i class="bi bi-person-fill-exclamation text-warning me-2"></i>Profile Required
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-shield-exclamation text-warning" style="font-size:3.5rem;"></i>
+                </div>
+                <h6 class="fw-bold mb-2">Complete your profile first!</h6>
+                <p class="text-muted mb-0">
+                    You need to set up your profile before you can send skill exchange requests.
+                    It only takes a minute — add your name, bio, and a profile picture.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0 justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x me-1"></i>Maybe Later
+                </button>
+                <a href="{{ url_for('auth.setup_profile') }}" class="btn btn-primary">
+                    <i class="bi bi-person-fill-add me-2"></i>Set Up Profile Now
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

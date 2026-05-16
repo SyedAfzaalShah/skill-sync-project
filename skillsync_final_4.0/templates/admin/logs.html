@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+
+{% block content %}
+<div class="card ss-card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <input type="text" name="q" class="form-control" placeholder="Search admin name or action..." value="{{ search }}">
+            </div>
+            <div class="col-md-3">
+                <select name="action" class="form-select">
+                    <option value="">All Actions</option>
+                    {% for at in action_types %}
+                    <option value="{{ at.action_type }}" {% if active_action == at.action_type %}selected{% endif %}>{{ at.action_type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Filter</button>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('admin.logs') }}" class="btn btn-outline-secondary w-100">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card ss-card">
+    <div class="card-header"><h6 class="mb-0">Audit Log ({{ pagination.total }} entries)</h6></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>#</th><th>Admin</th><th>Action</th><th>Table</th><th>Entity ID</th><th>Time</th><th>Details</th></tr>
+                </thead>
+                <tbody>
+                    {% for log in logs_list %}
+                    <tr>
+                        <td class="text-muted small">{{ log.log_id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if log.admin_pic %}
+                                    <img src="{{ url_for('static', filename=log.admin_pic) }}" class="rounded-circle" width="28" height="28" style="object-fit:cover">
+                                {% else %}
+                                    <div class="ss-avatar-placeholder" style="width:28px;height:28px;font-size:.7rem">{{ log.admin_name[0].upper() }}</div>
+                                {% endif %}
+                                <span class="small fw-semibold">{{ log.admin_name }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% set action_badge = {
+                                'ACTIVATE_USER': 'success', 'DEACTIVATE_USER': 'danger',
+                                'ACTIVATE_SKILL': 'success', 'DEACTIVATE_SKILL': 'warning',
+                                'ADD_CATEGORY': 'primary', 'UPDATE_CATEGORY': 'info', 'DELETE_CATEGORY': 'danger'
+                            } %}
+                            <span class="badge bg-{{ action_badge.get(log.action_type, 'secondary') }} small">{{ log.action_type }}</span>
+                        </td>
+                        <td class="small text-muted">{{ log.target_table }}</td>
+                        <td class="small">#{{ log.target_entity_id }}</td>
+                        <td class="small text-muted">{{ log.created_at | format_dt }}</td>
+                        <td>
+                            {% if log.old_value or log.new_value %}
+                            <button class="btn btn-sm btn-outline-secondary" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#log{{ log.log_id }}">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if log.old_value or log.new_value %}
+                    <tr class="collapse" id="log{{ log.log_id }}">
+                        <td colspan="7" class="bg-light">
+                            <div class="row g-2 p-2">
+                                {% if log.old_value %}
+                                <div class="col-md-6">
+                                    <div class="small fw-bold text-danger mb-1">Before:</div>
+                                    <pre class="small mb-0 p-2 bg-white border rounded" style="max-height:100px;overflow:auto">{{ log.old_value }}</pre>
+                                </div>
+                                {% endif %}
+                                {% if log.new_value %}
+                                <div class="col-md-6">
+                                    <div class="small fw-bold text-success mb-1">After:</div>
+                                    <pre class="small mb-0 p-2 bg-white border rounded" style="max-height:100px;overflow:auto">{{ log.new_value }}</pre>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No log entries found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="?page={{ pagination.prev_num }}&q={{ search }}&action={{ active_action }}">Previous</a>
+        </li>
+        {% for p in pagination.iter_pages() %}
+            {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="?page={{ p }}&q={{ search }}&action={{ active_action }}">{{ p }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="?page={{ pagination.next_num }}&q={{ search }}&action={{ active_action }}">Next</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
