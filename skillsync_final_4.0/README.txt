@@ -38,12 +38,12 @@ Then open your browser:  http://localhost:5000
 
 DEFAULT ACCOUNTS (from seed data)
 ===================================
-Admin:   admin@skillsync.com  /  Admin123!
-User 1:  sara@example.com     /  Pass123!
-User 2:  ahmed@example.com    /  Pass123!
-User 3:  maya@example.com     /  Pass123!
-User 4:  zain@example.com     /  Pass123!
-User 5:  layla@example.com    /  Pass123!
+Admin:   admin@skillsync.com  /  123456
+User 1:  sara@example.com     /  123456
+User 2:  ahmed@example.com    /  123456
+User 3:  maya@example.com     /  123456
+User 4:  zain@example.com     /  123456
+User 5:  layla@example.com    /  123456
 
 FOLDER STRUCTURE
 ================
